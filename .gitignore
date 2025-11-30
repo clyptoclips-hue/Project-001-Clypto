@@ -1,0 +1,70 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+build/
+develop-eggs/
+dist/
+downloads/
+eggs/
+.eggs/
+lib/
+lib64/
+parts/
+sdist/
+var/
+wheels/
+*.egg-info/
+.installed.cfg
+*.egg
+
+# Virtual Environments
+venv/
+ENV/
+env/
+.venv
+
+# IDEs
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+# Streamlit
+.streamlit/cache/
+.streamlit/secrets.toml
+
+# Temp & Cache
+temp/
+.cache/
+*.cache
+.DS_Store
+
+# Environment variables (NEVER commit!)
+.env
+.env.local
+.env.*.local
+
+# Video files (large)
+*.mp4
+*.avi
+*.mov
+*.mkv
+*.webm
+
+# Cache files
+*.pyc
+.pytest_cache/
+.coverage
+htmlcov/
+
+# Logs
+*.log
+logs/
+
+# OS
+Thumbs.db
+.DS_Store

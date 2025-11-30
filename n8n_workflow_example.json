@@ -1,0 +1,229 @@
+{
+  "name": "Video Processing API - Download & Transcribe",
+  "description": "Download YouTube video and transcribe audio using API",
+  "nodes": [
+    {
+      "parameters": {
+        "assignment": {
+          "assignments": [
+            {
+              "name": "youtube_url",
+              "value": "https://www.youtube.com/watch?v=dQw4w9WgXcQ"
+            },
+            {
+              "name": "resolution",
+              "value": "low"
+            },
+            {
+              "name": "space_url",
+              "value": "https://[YOUR_SPACE_URL]"
+            }
+          ]
+        }
+      },
+      "id": "input_node",
+      "name": "Input: YouTube URL",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [250, 250]
+    },
+    {
+      "parameters": {
+        "url": "={{ $json.space_url }}/download-youtube",
+        "method": "POST",
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "url",
+              "value": "={{ $json.youtube_url }}"
+            },
+            {
+              "name": "resolution",
+              "value": "={{ $json.resolution }}"
+            }
+          ]
+        }
+      },
+      "id": "download_youtube",
+      "name": "Step 1: Download YouTube Video",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [450, 250]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "name": "video_title",
+              "value": "={{ $json.video_title }}"
+            },
+            {
+              "name": "download_url",
+              "value": "={{ $json.download_url }}"
+            },
+            {
+              "name": "duration",
+              "value": "={{ $json.duration }}"
+            }
+          ]
+        }
+      },
+      "id": "extract_download",
+      "name": "Extract Download Info",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [650, 250]
+    },
+    {
+      "parameters": {
+        "url": "={{ $json.space_url }}/transcribe",
+        "method": "POST",
+        "sendBody": true,
+        "bodyContentType": "form-data",
+        "bodyParameters": {
+          "parameters": [
+            {
+              "name": "file",
+              "value": "={{ $json.download_url }}"
+            }
+          ]
+        }
+      },
+      "id": "transcribe_audio",
+      "name": "Step 2: Transcribe Audio",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [450, 450]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "name": "full_text",
+              "value": "={{ $json.transcription.full_text }}"
+            },
+            {
+              "name": "language",
+              "value": "={{ $json.transcription.language }}"
+            },
+            {
+              "name": "segment_count",
+              "value": "={{ $json.transcription.segments.length }}"
+            }
+          ]
+        }
+      },
+      "id": "extract_transcription",
+      "name": "Extract Transcription Data",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [650, 450]
+    },
+    {
+      "parameters": {
+        "url": "={{ $json.space_url }}/sentiment-analysis",
+        "method": "POST",
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "text",
+              "value": "={{ encodeURIComponent($json.full_text) }}"
+            }
+          ]
+        }
+      },
+      "id": "analyze_sentiment",
+      "name": "Step 3: Analyze Sentiment",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [850, 350]
+    },
+    {
+      "parameters": {
+        "assignment": {
+          "assignments": [
+            {
+              "name": "results",
+              "value": "={{ {video_title: $('extract_download').item.json.video_title, duration: $('extract_download').item.json.duration, transcription: {full_text: $('extract_transcription').item.json.full_text, language: $('extract_transcription').item.json.language, segments: $('extract_transcription').item.json.segment_count}, sentiment: $json.sentiment} }}"
+            }
+          ]
+        }
+      },
+      "id": "combine_results",
+      "name": "Combine All Results",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [1050, 350]
+    }
+  ],
+  "connections": {
+    "input_node": {
+      "main": [
+        [
+          {
+            "node": "download_youtube",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "download_youtube": {
+      "main": [
+        [
+          {
+            "node": "extract_download",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "extract_download": {
+      "main": [
+        [
+          {
+            "node": "transcribe_audio",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "transcribe_audio": {
+      "main": [
+        [
+          {
+            "node": "extract_transcription",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "extract_transcription": {
+      "main": [
+        [
+          {
+            "node": "analyze_sentiment",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "analyze_sentiment": {
+      "main": [
+        [
+          {
+            "node": "combine_results",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  }
+}
